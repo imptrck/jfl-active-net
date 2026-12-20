@@ -1,5 +1,15 @@
 # JFL Active Net — o protocolo, documentado
 
+> 🇬🇧 **In English:** reverse-engineered documentation of the network protocol that
+> **JFL Active** alarm panels (a Brazilian brand; tested on an *Active 20 Ultra*, firmware
+> 5.3) use to talk to JFL's "Active Net" software. It covers the panel's identification
+> packet, Contact ID events, the 66-byte status frame with per-zone state (open, closed,
+> low battery, triggered), and the `B3 36` arm/disarm/status commands with their XOR
+> checksum. Included: a dependency-free Python server that receives the panel and prints
+> everything, and a small web panel that arms and disarms through Home Assistant. Docs are
+> in Portuguese; the byte tables in [`docs/protocolo.md`](docs/protocolo.md) should be
+> readable either way. Not affiliated with JFL.
+
 Documentação do protocolo de rede que a central de alarme **JFL Active 20 Ultra** usa
 para falar com o software **Active Net**. Ela foi levantada por engenharia reversa na minha
 própria central, capturando pacote por pacote, abrindo porta por porta e anotando o que
