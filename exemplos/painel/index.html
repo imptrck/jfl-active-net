@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0e1a">
+<title>Alarme</title>
+<style>
+  :root{--bg:#0d0e1a;--vidro:rgba(255,255,255,.06);--borda:rgba(255,255,255,.10);--txt:#e9eaf5;--fraco:#9a9cb8;
+        --ok:#3ddc97;--alerta:#ffb547;--perigo:#ff5c7a;--azul:#6aa8ff}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  .blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;pointer-events:none}
+  .b1{width:420px;height:420px;background:#7b5cff;top:-120px;left:-100px}
+  .b2{width:360px;height:360px;background:#00c2d1;bottom:-120px;right:-80px}
+  main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:24px 16px 40px}
+  .card{background:var(--vidro);border:1px solid var(--borda);border-radius:20px;padding:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:16px}
+  header{display:flex;align-items:center;gap:20px}
+  .anel{width:110px;height:110px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:42px;border:4px solid var(--fraco);transition:.3s}
+  .anel.desarmado{border-color:var(--ok);box-shadow:0 0 30px rgba(61,220,151,.25)}
+  .anel.armado{border-color:var(--azul);box-shadow:0 0 30px rgba(106,168,255,.35)}
+  .anel.disparado{border-color:var(--perigo);box-shadow:0 0 40px rgba(255,92,122,.6);animation:pulsa 1s infinite}
+  @keyframes pulsa{50%{transform:scale(1.05)}}
+  h1{margin:0;font-size:26px}
+  .sub{color:var(--fraco);margin-top:4px}
+  .parts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .pill{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px}
+  .pill.armada{background:rgba(106,168,255,.2);color:#cfe0ff}
+  .botoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  button{font:inherit;color:var(--txt);background:rgba(255,255,255,.08);border:1px solid var(--borda);border-radius:14px;padding:14px 8px;cursor:pointer;transition:.15s}
+  button:hover{background:rgba(255,255,255,.14)}
+  button.confirma{background:var(--alerta);color:#1b1300;border-color:transparent;font-weight:600}
+  button:disabled{opacity:.5;cursor:wait}
+  .zonas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .zona{border-radius:14px;padding:12px;background:rgba(255,255,255,.05);border:1px solid var(--borda)}
+  .zona .nome{font-weight:600}
+  .zona .st{font-size:13px;color:var(--fraco);margin-top:2px}
+  .zona.aberta{border-color:var(--alerta);background:rgba(255,181,71,.12)}
+  .zona.aberta .st{color:var(--alerta)}
+  .zona.off{opacity:.5}
+  .bat{font-size:12px;color:var(--alerta);margin-top:4px}
+  .titulo{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--fraco);margin:0 0 12px}
+  .erro{color:var(--perigo)}
+  footer{color:var(--fraco);font-size:12px;text-align:center}
+  @media (max-width:480px){header{flex-direction:column;text-align:center}.parts{justify-content:center}.anel{width:96px;height:96px}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<main>
+  <section class="card">
+    <header>
+      <div id="anel" class="anel">…</div>
+      <div>
+        <h1 id="titulo">Carregando…</h1>
+        <div class="sub" id="sub">conectando no Home Assistant</div>
+        <div class="parts" id="parts"></div>
+      </div>
+    </header>
+  </section>
+
+  <section class="card">
+    <p class="titulo">Comandos (toque duas vezes para confirmar)</p>
+    <div class="botoes">
+      <button data-acao="armar">🔒 Armar</button>
+      <button data-acao="armar_casa">🏠 Armar em casa</button>
+      <button data-acao="desarmar">🔓 Desarmar</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="titulo">Zonas</p>
+    <div class="zonas" id="zonas"></div>
+  </section>
+
+  <footer id="rodape">—</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const NOMES = {
+  disarmed: ["Desarmado", "desarmado", "🛡️"],
+  armed_away: ["Armado", "armado", "🔒"],
+  armed_home: ["Armado em casa", "armado", "🏠"],
+  armed_night: ["Armado (noite)", "armado", "🌙"],
+  arming: ["Armando…", "armado", "⏳"],
+  pending: ["Entrada… desarme!", "disparado", "⏳"],
+  triggered: ["DISPARADO", "disparado", "🚨"],
+};
+
+function zonaTexto(z) {
+  if (z.estado === "on") return z.movimento ? "movimento" : "aberta";
+  if (z.estado === "off") return z.movimento ? "parado" : "fechada";
+  return "sem dados";
+}
+
+async function atualizar() {
+  try {
+    const r = await fetch("/api/estado", {cache: "no-store"});
+    const d = await r.json();
+    if (d.erro) throw new Error(d.erro);
+    const [titulo, classe, icone] = NOMES[d.alarme] || [d.alarme, "", "❔"];
+    $("#titulo").textContent = titulo;
+    $("#anel").className = "anel " + classe;
+    $("#anel").textContent = icone;
+    const abertas = d.zonas.filter(z => z.estado === "on" && !z.movimento).length;
+    $("#sub").textContent = abertas ? `${abertas} zona(s) aberta(s)` : "tudo fechado";
+    $("#parts").innerHTML = ["a", "b"]
+      .filter(p => d["particao_" + p])
+      .map(p => `<span class="pill ${d["particao_" + p]}">Partição ${p.toUpperCase()}: ${d["particao_" + p]}</span>`)
+      .join("");
+    const bat = new Set(d.baterias_baixas || []);
+    $("#zonas").innerHTML = d.zonas.map(z => {
+      const aberta = z.estado === "on";
+      const off = !["on", "off"].includes(z.estado);
+      return `<div class="zona ${aberta ? "aberta" : ""} ${off ? "off" : ""}">
+        <div class="nome">${z.movimento ? "👣" : "🚪"} ${z.nome}</div>
+        <div class="st">${z.n ? "zona " + z.n + " · " : ""}${zonaTexto(z)}</div>
+        ${bat.has(z.n) ? '<div class="bat">🔋 bateria fraca</div>' : ""}
+      </div>`;
+    }).join("");
+    $("#rodape").textContent = "atualizado às " + new Date().toLocaleTimeString("pt-BR");
+  } catch (e) {
+    $("#titulo").textContent = "Sem conexão";
+    $("#sub").innerHTML = `<span class="erro">${e.message}</span>`;
+    $("#anel").className = "anel"; $("#anel").textContent = "⚠️";
+  }
+}
+
+// confirmação em dois toques: o primeiro "arma" o botão por 3 s, o segundo executa
+let pendente = null, timer = null;
+document.querySelectorAll("button[data-acao]").forEach(b => b.addEventListener("click", async () => {
+  if (pendente !== b) {
+    if (pendente) pendente.classList.remove("confirma");
+    pendente = b; b.classList.add("confirma");
+    clearTimeout(timer); timer = setTimeout(() => { b.classList.remove("confirma"); pendente = null; }, 3000);
+    return;
+  }
+  clearTimeout(timer); b.classList.remove("confirma"); pendente = null;
+  document.querySelectorAll("button").forEach(x => x.disabled = true);
+  try {
+    const r = await fetch("/api/acao", {method: "POST", headers: {"Content-Type": "application/json"},
+                                        body: JSON.stringify({acao: b.dataset.acao})});
+    const d = await r.json();
+    if (d.erro) alert("Erro: " + d.erro);
+  } finally {
+    document.querySelectorAll("button").forEach(x => x.disabled = false);
+    setTimeout(atualizar, 1500);
+  }
+}));
+
+atualizar();
+setInterval(atualizar, 3000);
+</script>
+</body>
+</html>

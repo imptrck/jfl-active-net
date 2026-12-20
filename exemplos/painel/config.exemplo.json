@@ -1,0 +1,15 @@
+{
+  "ha_url": "http://192.168.1.10:8123",
+  "ha_token_file": "~/.painel-alarme/ha_token.txt",
+  "alarme": "alarm_control_panel.alarm_panel",
+  "codigo": null,
+  "escutar": "127.0.0.1",
+  "porta": 8099,
+  "zonas": [
+    {"n": 1, "id": "binary_sensor.porta_cozinha", "nome": "Porta cozinha"},
+    {"n": 2, "id": "binary_sensor.garagem", "nome": "Garagem", "mov": true},
+    {"n": 3, "id": "binary_sensor.porta_sala", "nome": "Porta sala"},
+    {"n": 4, "id": "binary_sensor.janela_quarto", "nome": "Janela quarto"},
+    {"n": 5, "id": "binary_sensor.portao", "nome": "Portão"}
+  ]
+}

@@ -1,0 +1,7 @@
+# configuração local (tem URL e caminho do token do seu Home Assistant)
+exemplos/painel/config.json
+*.token
+ha_token*.txt
+__pycache__/
+*.pyc
+.DS_Store
