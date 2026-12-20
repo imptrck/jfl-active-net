@@ -64,11 +64,15 @@ evento). Armar e desarmar estão documentados, mas ficam fora do modo padrão de
 
 Se isso te poupou um fim de semana de Wireshark, um café ajuda a manter o projeto vivo.
 
-**Pix (chave aleatória):**
+<img src="assets/pix.png" alt="QR code Pix" width="220">
+
+**Pix copia e cola:**
 
 ```
-424978b1-2602-4b2a-8489-132d3bf870f3
+00020126580014BR.GOV.BCB.PIX0136424978b1-2602-4b2a-8489-132d3bf870f35204000053039865802BR5924Patrick Franca Del Bello6009SAO PAULO621405104JCGRFr2LB63042431
 ```
+
+**Ou pela chave aleatória:** `424978b1-2602-4b2a-8489-132d3bf870f3`
 
 Obrigado! 🙏
 
