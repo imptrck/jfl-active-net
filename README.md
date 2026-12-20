@@ -64,7 +64,13 @@ evento). Armar e desarmar estão documentados, mas ficam fora do modo padrão de
 
 Se isso te poupou um fim de semana de Wireshark, um café ajuda a manter o projeto vivo.
 
-<!-- TODO(Patrick): colocar a chave Pix / QR code aqui antes de publicar -->
+**Pix (chave aleatória):**
+
+```
+424978b1-2602-4b2a-8489-132d3bf870f3
+```
+
+Obrigado! 🙏
 
 ## Licença
 
